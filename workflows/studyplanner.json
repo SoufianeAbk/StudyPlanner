@@ -1,0 +1,268 @@
+{
+  "name": "StudyPlanner",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 7
+            }
+          ]
+        },
+        "misfirePolicy": "coalesce_owner"
+      },
+      "id": "3d109cf2-8049-4236-87b3-81a35a649ef0",
+      "name": "Elke ochtend 07:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -848,
+        -64
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "studyplanner_instellingen"
+        },
+        "limit": 1
+      },
+      "id": "5302a911-8083-433d-a2c3-061e495bf372",
+      "name": "Haal feed-URL",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -624,
+        -64
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.feed_url }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "id": "de37e8bb-bc97-4db6-9e76-81a7433aaee5",
+      "name": "Haal Canvas-feed op",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -400,
+        -64
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Lees ICS: maakt van de tekst van de Canvas-feed één item per deadline.\n\nconst ZONE = 'Europe/Brussels';\nconst nu = DateTime.now();\n\n// Canvas knipt lange regels in stukken. Het vervolg begint met een spatie of tab.\n// We plakken die stukken aan elkaar, anders verliest een lange titel zijn einde.\nconst tekst = $input.first().json.data.replace(/\\r?\\n[ \\t]/g, '');\n\n// Elk agenda-item begint met BEGIN:VEVENT. Het stuk daarvoor is de kop van de feed.\n// Die kop slaan we over met slice(1).\nconst blokken = tekst.split('BEGIN:VEVENT').slice(1);\n\nconst deadlines = [];\n\nfor (const blok of blokken) {\n  let uid = '';\n  let titel = '';\n  let datum = '';\n\n  // Elke regel is NAAM:waarde. We hebben maar drie velden nodig.\n  for (const regel of blok.split(/\\r?\\n/)) {\n    const waarde = regel.slice(regel.indexOf(':') + 1).trim();\n    if (regel.startsWith('UID')) uid = waarde;\n    if (regel.startsWith('SUMMARY')) titel = waarde;\n    if (regel.startsWith('DTSTART')) datum = waarde;\n  }\n\n  // Alleen opdrachten zijn deadlines. Lessen en andere items slaan we over.\n  if (!uid.startsWith('event-assignment')) continue;\n\n  // Canvas zet een \\ voor komma's en puntkomma's in een titel. Die halen we weg.\n  titel = titel.replaceAll('\\\\,', ',').replaceAll('\\\\;', ';');\n\n  let deadline;\n  if (datum.endsWith('Z')) {\n    // Met Z: datum en uur in UTC. fromISO zet dat om naar Brusselse tijd.\n    deadline = DateTime.fromISO(datum, { zone: ZONE });\n  } else {\n    // Zonder Z: alleen een datum. Zo schrijft Canvas een deadline van 23:59.\n    deadline = DateTime.fromISO(datum.slice(0, 8), { zone: ZONE }).set({ hour: 23, minute: 59 });\n  }\n\n  // Een deadline met een ongeldige datum mag niet stil verdwijnen: stop met een fout.\n  if (!deadline.isValid) {\n    throw new Error(`Ongeldige datum in de Canvas-feed bij \"${titel}\"`);\n  }\n\n  deadlines.push({\n    json: {\n      uid: uid,\n      titel: titel,\n      deadline: deadline.toISO(),\n      uren_tot_deadline: deadline.diff(nu, 'hours').hours,\n    },\n  });\n}\n\n// Geen enkele deadline: dan is de feed leeg of onleesbaar.\nif (deadlines.length === 0) {\n  throw new Error('Geen deadlines gevonden: de Canvas-feed is leeg of onleesbaar');\n}\n\nreturn deadlines;"
+      },
+      "id": "1b086ee4-6592-4391-baf6-a84b5df597b5",
+      "name": "Lees ICS",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -176,
+        -64
+      ]
+    },
+    {
+      "parameters": {
+        "compare": "selectedFields",
+        "fieldsToCompare": "uid",
+        "options": {}
+      },
+      "id": "29828c90-ec53-4319-94ae-57215f975595",
+      "name": "Verwijder dubbels",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        48,
+        -64
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1wSIG8dMgnQ7xw3d0QwbjX3R-ACxI5jDak88OsV1dOO0",
+          "mode": "list",
+          "cachedResultName": "StudyPlanner",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1wSIG8dMgnQ7xw3d0QwbjX3R-ACxI5jDak88OsV1dOO0/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "deadlines",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "b7deef84-1899-4313-afe1-b82d7d94daf5",
+      "name": "Lees Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        272,
+        -64
+      ],
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "WDXJFur1ewgIJ0l7",
+          "name": "StudyPlanner Google Sheets"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Vergelijk met Sheet: geeft elke deadline uit de feed een actie: nieuw, gewijzigd of bekend.\n\n// De input zijn de rijen uit de Google Sheet: één rij per deadline die al gepland is.\n// We bewaren ze per uid, zodat we de rij van een deadline meteen terugvinden.\nconst rijen = {};\n\nfor (const item of $input.all()) {\n  const rij = item.json;\n  // Is de Sheet leeg, dan krijgen we één leeg item zonder uid. Dat slaan we over.\n  if (!rij.uid) continue;\n  rijen[rij.uid] = rij;\n}\n\nconst resultaat = [];\n\n// De deadlines zelf komen uit de feed, dus uit de node Verwijder dubbels.\nfor (const item of $('Verwijder dubbels').all()) {\n  const taak = item.json;\n  const rij = rijen[taak.uid];\n\n  let actie = 'bekend';\n  let oudeDeadline = '';\n  let oudeEvents = [];\n\n  if (!rij) {\n    // Deze uid staat nog niet in de Sheet.\n    actie = 'nieuw';\n  } else if (rij.deadline !== taak.deadline) {\n    // Zelfde uid, andere datum: de docent heeft de deadline gewijzigd.\n    actie = 'gewijzigd';\n    oudeDeadline = rij.deadline;\n    // In de Sheet staan de id's van de oude werkblokken in één cel, met komma's ertussen.\n    // We maken er een lijst van, zodat elk oud werkblok apart verwijderd kan worden.\n    if (rij.event_ids) oudeEvents = rij.event_ids.split(',');\n  }\n\n  resultaat.push({\n    json: {\n      uid: taak.uid,\n      titel: taak.titel,\n      deadline: taak.deadline,\n      uren_tot_deadline: taak.uren_tot_deadline,\n      actie: actie,\n      oude_deadline: oudeDeadline,\n      oude_events: oudeEvents,\n    },\n  });\n}\n\nreturn resultaat;"
+      },
+      "id": "bb0edb75-fcf3-4f97-a06f-e0435c3f9198",
+      "name": "Vergelijk met Sheet",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        -224
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "82b691cd-3ceb-42fa-b3d9-544db4584362",
+              "leftValue": "={{ $json.uren_tot_deadline > 0 && ($json.actie === 'gewijzigd' || ($json.actie === 'nieuw' && $json.uren_tot_deadline <= 14 * 24)) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "48b6bcad-a75a-4d03-937f-ca9f661bcc42",
+      "name": "Inplannen?",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        704,
+        -224
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Elke ochtend 07:00": {
+      "main": [
+        [
+          {
+            "node": "Haal feed-URL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Haal feed-URL": {
+      "main": [
+        [
+          {
+            "node": "Haal Canvas-feed op",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Haal Canvas-feed op": {
+      "main": [
+        [
+          {
+            "node": "Lees ICS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lees ICS": {
+      "main": [
+        [
+          {
+            "node": "Verwijder dubbels",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verwijder dubbels": {
+      "main": [
+        [
+          {
+            "node": "Lees Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lees Sheet": {
+      "main": [
+        [
+          {
+            "node": "Vergelijk met Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Vergelijk met Sheet": {
+      "main": [
+        [
+          {
+            "node": "Inplannen?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true,
+    "timeSavedMode": "fixed",
+    "timezone": "Europe/Brussels",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "4e08591c-17c3-4726-9b22-e0218ecb6f48",
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "id": "nJcKHi64AXqJ6icR",
+  "tags": []
+}
