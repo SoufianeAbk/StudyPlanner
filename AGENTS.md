@@ -190,7 +190,7 @@ Sluit elke stap zo af: vertel wat er gebouwd is en hoe de student het test, leg 
 - [ ] **0. Voorbereiding.** Overloop deel 5 en 6 met de student. Vraag of alles klaar is, niet naar de geheimen zelf.
 - [x] **1. Feed lezen.** Trigger tot en met `Verwijder dubbels`. Klaar als titels en lokale tijden kloppen met Canvas, ook bij 23:59.
 - [x] **2. Vergelijken.** `Lees Sheet`, `Vergelijk met Sheet`, `Inplannen?`. Klaar als bij een lege Sheet alleen deadlines binnen 14 dagen overblijven.
-- [ ] **3. Plannen.** `Per deadline`, `Maak werkblokken` (nog zonder model), `Zet in agenda`, `Bewaar in Sheet`. Klaar als een tweede run niets nieuws toevoegt.
+- [x] **3. Plannen.** `Per deadline`, `Maak werkblokken` (nog zonder model), `Zet in agenda`, `Bewaar in Sheet`. Klaar als een tweede run niets nieuws toevoegt.
 - [ ] **4. Gewijzigde deadline.** `Splits oude werkblokken`, `Verwijder oud werkblok`. Klaar als test 3 slaagt; het Telegram-deel volgt in stap 6.
 - [ ] **5. Dringend en model.** `Dringend?`, `Splits in deeltaken` en de controle. Klaar als test 4 en 5 slagen; het Telegram-deel volgt in stap 6.
 - [ ] **6. Dagelijks bericht.** `Maak bericht`, `Stuur Telegram`. Klaar als test 6 slaagt en het bericht ook 🔴 en gewijzigde deadlines toont (test 3 en 4).
