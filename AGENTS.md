@@ -191,7 +191,7 @@ Sluit elke stap zo af: vertel wat er gebouwd is en hoe de student het test, leg 
 - [x] **1. Feed lezen.** Trigger tot en met `Verwijder dubbels`. Klaar als titels en lokale tijden kloppen met Canvas, ook bij 23:59.
 - [x] **2. Vergelijken.** `Lees Sheet`, `Vergelijk met Sheet`, `Inplannen?`. Klaar als bij een lege Sheet alleen deadlines binnen 14 dagen overblijven.
 - [x] **3. Plannen.** `Per deadline`, `Maak werkblokken` (nog zonder model), `Zet in agenda`, `Bewaar in Sheet`. Klaar als een tweede run niets nieuws toevoegt.
-- [ ] **4. Gewijzigde deadline.** `Splits oude werkblokken`, `Verwijder oud werkblok`. Klaar als test 3 slaagt; het Telegram-deel volgt in stap 6.
+- [x] **4. Gewijzigde deadline.** `Splits oude werkblokken`, `Verwijder oud werkblok`. Klaar als test 3 slaagt; het Telegram-deel volgt in stap 6.
 - [ ] **5. Dringend en model.** `Dringend?`, `Splits in deeltaken` en de controle. Klaar als test 4 en 5 slagen; het Telegram-deel volgt in stap 6.
 - [ ] **6. Dagelijks bericht.** `Maak bericht`, `Stuur Telegram`. Klaar als test 6 slaagt en het bericht ook 🔴 en gewijzigde deadlines toont (test 3 en 4).
 - [ ] **7. Fouten.** Retry On Fail en de error workflow. Klaar als test 7 slaagt.
@@ -228,4 +228,5 @@ Select-String -Path workflows\*.json, code\*.js -Pattern 'feeds/calendars', 'use
 
 - Geeft een docent een groep of sectie een aparte datum, dan maakt Canvas een nieuwe UID. De workflow plant die als nieuwe deadline en de oude blokken blijven staan. Ook van een deadline die uit Canvas verdwijnt, blijven de blokken staan.
 - Bij een gewijzigde deadline worden alle blokken vervangen, ook blokken die al voorbij zijn.
+- Lukt het verwijderen van een oud werkblok niet, ook niet na de 3 pogingen, dan komt het nieuwe blok er toch bij. Het oude blok moet je dan zelf uit de agenda halen.
 - Stopt de workflow precies tussen agenda en Sheet, dan kan één deadline dubbele blokken krijgen. De foutmelding in Telegram waarschuwt daarvoor.

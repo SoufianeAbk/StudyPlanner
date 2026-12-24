@@ -12,13 +12,13 @@
         },
         "misfirePolicy": "coalesce_owner"
       },
-      "id": "0b99bbcd-ff7b-4721-9559-7169c89fe025",
+      "id": "ff1a5fed-21c7-4810-9af9-ef53b325b29a",
       "name": "Elke ochtend 07:00",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.4,
       "position": [
-        -1888,
-        592
+        -3488,
+        2512
       ]
     },
     {
@@ -31,13 +31,13 @@
         },
         "limit": 1
       },
-      "id": "2056625b-146b-440c-a13a-267a88d6fd62",
+      "id": "6ab5fe4e-6aa6-447b-8359-c7ee79ed5b2b",
       "name": "Haal feed-URL",
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
       "position": [
-        -1664,
-        592
+        -3264,
+        2512
       ],
       "alwaysOutputData": true
     },
@@ -52,26 +52,26 @@
           }
         }
       },
-      "id": "4e829aad-7f19-42d5-a42e-434b56ad9b36",
+      "id": "7f55588e-140d-4905-bf95-3e1f11329b8a",
       "name": "Haal Canvas-feed op",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        -1440,
-        592
+        -3040,
+        2512
       ]
     },
     {
       "parameters": {
         "jsCode": "// Lees ICS: maakt van de tekst van de Canvas-feed één item per deadline.\n\nconst ZONE = 'Europe/Brussels';\nconst nu = DateTime.now();\n\n// Canvas knipt lange regels in stukken. Het vervolg begint met een spatie of tab.\n// We plakken die stukken aan elkaar, anders verliest een lange titel zijn einde.\nconst tekst = $input.first().json.data.replace(/\\r?\\n[ \\t]/g, '');\n\n// Elk agenda-item begint met BEGIN:VEVENT. Het stuk daarvoor is de kop van de feed.\n// Die kop slaan we over met slice(1).\nconst blokken = tekst.split('BEGIN:VEVENT').slice(1);\n\nconst deadlines = [];\n\nfor (const blok of blokken) {\n  let uid = '';\n  let titel = '';\n  let datum = '';\n\n  // Elke regel is NAAM:waarde. We hebben maar drie velden nodig.\n  for (const regel of blok.split(/\\r?\\n/)) {\n    const waarde = regel.slice(regel.indexOf(':') + 1).trim();\n    if (regel.startsWith('UID')) uid = waarde;\n    if (regel.startsWith('SUMMARY')) titel = waarde;\n    if (regel.startsWith('DTSTART')) datum = waarde;\n  }\n\n  // Alleen opdrachten zijn deadlines. Lessen en andere items slaan we over.\n  if (!uid.startsWith('event-assignment')) continue;\n\n  // Canvas zet een \\ voor komma's en puntkomma's in een titel. Die halen we weg.\n  titel = titel.replaceAll('\\\\,', ',').replaceAll('\\\\;', ';');\n\n  let deadline;\n  if (datum.endsWith('Z')) {\n    // Met Z: datum en uur in UTC. fromISO zet dat om naar Brusselse tijd.\n    deadline = DateTime.fromISO(datum, { zone: ZONE });\n  } else {\n    // Zonder Z: alleen een datum. Zo schrijft Canvas een deadline van 23:59.\n    deadline = DateTime.fromISO(datum.slice(0, 8), { zone: ZONE }).set({ hour: 23, minute: 59 });\n  }\n\n  // Een deadline met een ongeldige datum mag niet stil verdwijnen: stop met een fout.\n  if (!deadline.isValid) {\n    throw new Error(`Ongeldige datum in de Canvas-feed bij \"${titel}\"`);\n  }\n\n  deadlines.push({\n    json: {\n      uid: uid,\n      titel: titel,\n      deadline: deadline.toISO(),\n      uren_tot_deadline: deadline.diff(nu, 'hours').hours,\n    },\n  });\n}\n\n// Geen enkele deadline: dan is de feed leeg of onleesbaar.\nif (deadlines.length === 0) {\n  throw new Error('Geen deadlines gevonden: de Canvas-feed is leeg of onleesbaar');\n}\n\nreturn deadlines;"
       },
-      "id": "5ef06388-34d7-4f30-a077-5001315af7e7",
+      "id": "c437e238-5622-4f7e-bea1-12ff6b7989b4",
       "name": "Lees ICS",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -1216,
-        592
+        -2816,
+        2512
       ]
     },
     {
@@ -80,13 +80,13 @@
         "fieldsToCompare": "uid",
         "options": {}
       },
-      "id": "53ad5e63-ea7d-40a6-b131-713168c9e878",
+      "id": "9d7e6b4d-0ee2-4f76-9e42-f0366085e43d",
       "name": "Verwijder dubbels",
       "type": "n8n-nodes-base.removeDuplicates",
       "typeVersion": 2,
       "position": [
-        -992,
-        592
+        -2592,
+        2512
       ]
     },
     {
@@ -105,13 +105,13 @@
         },
         "options": {}
       },
-      "id": "3fa419d3-903e-48da-9756-794e61944d23",
+      "id": "c890686d-6d70-4c92-a10b-e332b748d411",
       "name": "Lees Sheet",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
       "position": [
-        -768,
-        592
+        -2368,
+        2512
       ],
       "executeOnce": true,
       "alwaysOutputData": true,
@@ -126,13 +126,13 @@
       "parameters": {
         "jsCode": "// Vergelijk met Sheet: geeft elke deadline uit de feed een actie: nieuw, gewijzigd of bekend.\n\n// De input zijn de rijen uit de Google Sheet: één rij per deadline die al gepland is.\n// We bewaren ze per uid, zodat we de rij van een deadline meteen terugvinden.\nconst rijen = {};\n\nfor (const item of $input.all()) {\n  const rij = item.json;\n  // Is de Sheet leeg, dan krijgen we één leeg item zonder uid. Dat slaan we over.\n  if (!rij.uid) continue;\n  rijen[rij.uid] = rij;\n}\n\nconst resultaat = [];\n\n// De deadlines zelf komen uit de feed, dus uit de node Verwijder dubbels.\nfor (const item of $('Verwijder dubbels').all()) {\n  const taak = item.json;\n  const rij = rijen[taak.uid];\n\n  let actie = 'bekend';\n  let oudeDeadline = '';\n  let oudeEvents = [];\n\n  if (!rij) {\n    // Deze uid staat nog niet in de Sheet.\n    actie = 'nieuw';\n  } else if (rij.deadline !== taak.deadline) {\n    // Zelfde uid, andere datum: de docent heeft de deadline gewijzigd.\n    actie = 'gewijzigd';\n    oudeDeadline = rij.deadline;\n    // In de Sheet staan de id's van de oude werkblokken in één cel, met komma's ertussen.\n    // We maken er een lijst van, zodat elk oud werkblok apart verwijderd kan worden.\n    if (rij.event_ids) oudeEvents = rij.event_ids.split(',');\n  }\n\n  resultaat.push({\n    json: {\n      uid: taak.uid,\n      titel: taak.titel,\n      deadline: taak.deadline,\n      uren_tot_deadline: taak.uren_tot_deadline,\n      actie: actie,\n      oude_deadline: oudeDeadline,\n      oude_events: oudeEvents,\n    },\n  });\n}\n\nreturn resultaat;"
       },
-      "id": "a7b41b10-4522-47bb-b778-b83db0e5c7c5",
+      "id": "3f379925-a12d-4fcb-9bb4-2200ec4270c5",
       "name": "Vergelijk met Sheet",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -560,
-        432
+        -2160,
+        2352
       ]
     },
     {
@@ -160,39 +160,39 @@
         },
         "options": {}
       },
-      "id": "cdcc0dca-04e7-48df-be06-af5d237e195e",
+      "id": "9551a38c-051e-41fe-9fd2-4f88eb3a8123",
       "name": "Inplannen?",
       "type": "n8n-nodes-base.filter",
       "typeVersion": 2.3,
       "position": [
-        -336,
-        432
+        -1936,
+        2352
       ]
     },
     {
       "parameters": {
         "options": {}
       },
-      "id": "c9e06a1c-626d-43bc-b5b0-41c9a0295ced",
+      "id": "1c590bc3-51c2-411d-96ce-16dda98aef04",
       "name": "Per deadline",
       "type": "n8n-nodes-base.splitInBatches",
       "typeVersion": 3,
       "position": [
-        -112,
-        432
+        -1712,
+        2352
       ]
     },
     {
       "parameters": {
         "jsCode": "// Maak werkblokken: maakt de werkblokken voor één deadline.\n\nconst ZONE = 'Europe/Brussels';\nconst START_UUR = 17; // een werkblok begint om 17:00\nconst UREN_STANDAARD = 2; // zo lang duurt een standaardblok\n\nconst nu = DateTime.now().setZone(ZONE);\nconst taak = $('Per deadline').first().json;\nconst deadline = DateTime.fromISO(taak.deadline, { zone: ZONE });\n\n// Elke tekst in deze lijst wordt één werkblok. Nu is dat altijd één standaardblok.\nconst taken = ['Werken aan'];\nconst duur = UREN_STANDAARD;\n\n// Vandaag kan alleen als het nog geen 17:00 is. Anders is morgen de eerste mogelijke dag.\nlet eersteDag = nu.startOf('day');\nif (nu.hour >= START_UUR) {\n  eersteDag = eersteDag.plus({ days: 1 });\n}\n\nconst blokken = [];\n\nfor (let i = 0; i < taken.length; i++) {\n  // Het laatste blok valt één dag voor de deadline, het blok daarvoor twee dagen, enzovoort.\n  let dag = deadline.startOf('day').minus({ days: taken.length - i });\n  if (dag < eersteDag) {\n    dag = eersteDag;\n  }\n\n  // Elk volgend blok begint later op de avond. Zo overlappen ze niet als ze op dezelfde dag vallen.\n  let start = dag.set({ hour: START_UUR + i * duur });\n\n  // Zou het blok pas na de deadline klaar zijn, dan begint het op het volgende hele uur.\n  if (start.plus({ hours: duur }) > deadline) {\n    start = nu.startOf('hour').plus({ hours: 1 });\n  }\n\n  blokken.push({\n    json: {\n      naam: `${taken[i]}: ${taak.titel}`,\n      omschrijving: `Deadline: ${deadline.toFormat('dd/MM/yyyy HH:mm')}. Ingepland door StudyPlanner.`,\n      start: start.toISO(),\n      eind: start.plus({ hours: duur }).toISO(),\n    },\n  });\n}\n\nreturn blokken;"
       },
-      "id": "8d41cdf1-b963-46cb-af89-613e77b20626",
+      "id": "58225920-3843-45ff-81a3-21f26d199d0e",
       "name": "Maak werkblokken",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        112,
-        512
+        -1488,
+        2432
       ]
     },
     {
@@ -210,13 +210,13 @@
           "summary": "={{ $json.naam }}"
         }
       },
-      "id": "1c6c7f7c-b502-42c2-8a6c-7c9668b9c791",
+      "id": "76567e53-e08d-460c-b4a1-a32b75ccb82b",
       "name": "Zet in agenda",
       "type": "n8n-nodes-base.googleCalendar",
       "typeVersion": 1.3,
       "position": [
-        336,
-        512
+        -1264,
+        2432
       ],
       "credentials": {
         "googleCalendarOAuth2Api": {
@@ -311,19 +311,61 @@
           "cellFormat": "RAW"
         }
       },
-      "id": "fffc6466-dd7b-4a5b-a44f-d16d84426336",
+      "id": "754d226e-2da0-4a1e-8d00-d2ad4d8bada8",
       "name": "Bewaar in Sheet",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
       "position": [
-        560,
-        512
+        -1040,
+        2432
       ],
       "executeOnce": true,
       "credentials": {
         "googleSheetsOAuth2Api": {
           "id": "WDXJFur1ewgIJ0l7",
           "name": "StudyPlanner Google Sheets"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "oude_events",
+        "options": {}
+      },
+      "id": "b368f52c-89c3-401c-ab64-a416cf4b9e6d",
+      "name": "Splits oude werkblokken",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        -1488,
+        2224
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "calendar": {
+          "__rl": true,
+          "value": "f3633b5d9ad0afa8285240a31c944df2250387e6ab4747139afd249117f27022@group.calendar.google.com",
+          "mode": "list",
+          "cachedResultName": "StudyPlanner"
+        },
+        "eventId": "={{ $json.oude_events }}",
+        "options": {}
+      },
+      "id": "21a228fa-773e-446f-accb-c98bc398fe16",
+      "name": "Verwijder oud werkblok",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        -1264,
+        2224
+      ],
+      "onError": "continueRegularOutput",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "TfKQGBfjxL1uZBZ3",
+          "name": "StudyPlanner Google Calendar"
         }
       }
     }
@@ -423,6 +465,11 @@
         [],
         [
           {
+            "node": "Splits oude werkblokken",
+            "type": "main",
+            "index": 0
+          },
+          {
             "node": "Maak werkblokken",
             "type": "main",
             "index": 0
@@ -462,6 +509,17 @@
           }
         ]
       ]
+    },
+    "Splits oude werkblokken": {
+      "main": [
+        [
+          {
+            "node": "Verwijder oud werkblok",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": false,
@@ -473,7 +531,7 @@
     "timezone": "Europe/Brussels",
     "callerPolicy": "workflowsFromSameOwner"
   },
-  "versionId": "2a33f6be-69f7-42c0-b0d7-6309cc7a4f6f",
+  "versionId": "7aec6b29-9a6d-4b94-92b2-ad1fc9515f1e",
   "meta": {
     "templateCredsSetupCompleted": true
   },
