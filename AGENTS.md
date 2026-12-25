@@ -56,7 +56,7 @@ Maak geen `CLAUDE.md` aan: zolang dat bestand bestaat, leest Claude Code `AGENTS
 Omgeving:
 
 - n8n: Docker op de pc van de student, `http://localhost:5678`, versie 2.42.7. Op diezelfde n8n kunnen andere projecten staan: blijf daar af (regel 1).
-- Model: _nog geen key, vraag dit opnieuw bij stap 5_
+- Model: `openai/gpt-oss-20b` van Groq, met een gratis key in de koppeling `StudyPlanner Groq`. Stopt Groq met dit model, kies dan een ander in de node `Groq-model`.
 
 **Verbinden (student, eenmalig).** n8n heeft een eigen MCP-server; workflows bouwen kan vanaf n8n 2.13.
 
@@ -80,7 +80,7 @@ Omgeving:
 - [ ] Google-bot-account: een aparte agenda `StudyPlanner`, gedeeld met het eigen account. De workflow raakt geen andere agenda aan.
 - [x] Google Sheet `StudyPlanner`, tabblad `deadlines`, met in rij 1: `uid`, `titel`, `deadline`, `status`, `event_ids`.
 - [x] n8n Data Table `studyplanner_instellingen` met kolom `feed_url` en één rij: de geheime Canvas-URL. Zo staat de URL niet in de export.
-- [ ] Credentials in n8n: Google Sheets en Google Calendar (bot-account), Telegram (token van BotFather) en de gratis modelkey. Voor Google is een eigen OAuth-client in Google Cloud nodig, met de Sheets, Drive en Calendar API aan (zonder Drive kan je de Sheet niet kiezen). Google is klaar: `StudyPlanner Google Sheets` en `StudyPlanner Google Calendar`. Controleer na elke import dat de nodes die twee gebruiken, want n8n vult soms vanzelf een koppeling van een ander project in.
+- [ ] Credentials in n8n: Google Sheets en Google Calendar (bot-account), Telegram (token van BotFather) en de gratis modelkey. Voor Google is een eigen OAuth-client in Google Cloud nodig, met de Sheets, Drive en Calendar API aan (zonder Drive kan je de Sheet niet kiezen). Google en het model zijn klaar: `StudyPlanner Google Sheets`, `StudyPlanner Google Calendar` en `StudyPlanner Groq`. Controleer na elke import dat de nodes die drie gebruiken, want n8n vult soms vanzelf een koppeling van een ander project in.
 - [ ] Telegram: stuur de bot eerst zelf een bericht, anders mag hij niets terugsturen. Zoek dan de chat-ID op.
 - [ ] Pc uit om 07:00: zet bij n8n de omgevingsvariabele `N8N_SCHEDULER_ENABLED=true` (nodig voor stap 8, geldt voor heel deze n8n). Dan haalt n8n één gemiste run in zodra Docker start. Zonder die variabele vervalt de run.
 - [ ] Staat de Google-app op "Testing", dan vervalt de toegang na 7 dagen. Verbind de credential dan opnieuw, zeker voor de demo.
@@ -101,22 +101,22 @@ Per deadline  boven:  Splits oude werkblokken > Verwijder oud werkblok
 
 n8n werkt takken af van boven naar onder op het canvas, elke tak eerst volledig. Daarom staat het bericht onderaan en het verwijderen boven het plannen. Het bericht hangt aan `Lees Sheet` en niet aan de loop: zonder nieuwe deadlines draait de loop niet, en het bericht moet elke dag komen.
 
-| Node | Type | Instelling |
-|---|---|---|
-| Elke ochtend 07:00 | Schedule Trigger | Elke dag 07:00. "If Execution Is Missed": Run the Most Recent Missed Execution. Zet de tijdzone in de workflow settings en controleer die na een import. |
-| Haal feed-URL | Data Table, Get | Always Output Data aan: een lege tabel geeft dan een fout in plaats van stilte. |
-| Haal Canvas-feed op | HTTP Request, GET | URL `{{ $json.feed_url }}`, Response Format **Text** (komt in veld `data`). |
-| Verwijder dubbels | Remove Duplicates | "Remove Items Repeated Within Current Input", op `uid`. |
-| Lees Sheet | Google Sheets, Get Row(s) | **Execute Once** aan (leest anders één keer per deadline) en **Always Output Data** aan (anders stopt alles bij een lege Sheet). |
-| Inplannen? | Filter | Zie de voorwaarde onder deze tabel. |
-| Per deadline | Loop Over Items | Batch Size 1. In JSON is uitgang 0 `done` en uitgang 1 `loop`. |
-| Splits oude werkblokken | Split Out | Veld `oude_events`. Leeg bij een nieuwe deadline, dan gebeurt er niets. |
-| Verwijder oud werkblok | Google Calendar, Delete | On Error: Continue, want het blok kan al met de hand verwijderd zijn. |
-| Dringend? | Switch | `uren_tot_deadline` kleiner dan 48: dringend. Anders: normaal. |
-| Splits in deeltaken | Basic LLM Chain + chatmodel | On Error: Continue. Geen output parser of JSON-modus, dan staat het antwoord in `text`. |
-| Zet in agenda | Google Calendar, Create | `start`, `eind`, `naam` en `omschrijving` uit `Maak werkblokken`. |
-| Bewaar in Sheet | Google Sheets, Append or Update Row | Match op `uid`, **Execute Once** aan, Cell Format "Let n8n format" (anders kan Google de datum omzetten). |
-| Stuur Telegram | Telegram, Send Message | Parse Mode **HTML** (de standaard Markdown struikelt over `_` en `[` in titels), n8n-attribution uit. |
+| Node                    | Type                                             | Instelling                                                                                                                                               |
+| ----------------------- | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Elke ochtend 07:00      | Schedule Trigger                                 | Elke dag 07:00. "If Execution Is Missed": Run the Most Recent Missed Execution. Zet de tijdzone in de workflow settings en controleer die na een import. |
+| Haal feed-URL           | Data Table, Get                                  | Always Output Data aan: een lege tabel geeft dan een fout in plaats van stilte.                                                                          |
+| Haal Canvas-feed op     | HTTP Request, GET                                | URL `{{ $json.feed_url }}`, Response Format **Text** (komt in veld `data`).                                                                              |
+| Verwijder dubbels       | Remove Duplicates                                | "Remove Items Repeated Within Current Input", op `uid`.                                                                                                  |
+| Lees Sheet              | Google Sheets, Get Row(s)                        | **Execute Once** aan (leest anders één keer per deadline) en **Always Output Data** aan (anders stopt alles bij een lege Sheet).                         |
+| Inplannen?              | Filter                                           | Zie de voorwaarde onder deze tabel.                                                                                                                      |
+| Per deadline            | Loop Over Items                                  | Batch Size 1. In JSON is uitgang 0 `done` en uitgang 1 `loop`.                                                                                           |
+| Splits oude werkblokken | Split Out                                        | Veld `oude_events`. Leeg bij een nieuwe deadline, dan gebeurt er niets.                                                                                  |
+| Verwijder oud werkblok  | Google Calendar, Delete                          | On Error: Continue, want het blok kan al met de hand verwijderd zijn.                                                                                    |
+| Dringend?               | Switch                                           | `uren_tot_deadline` kleiner dan 48: dringend. Anders: normaal.                                                                                           |
+| Splits in deeltaken     | Basic LLM Chain + `Groq-model` (Groq Chat Model) | On Error: Continue. Geen output parser of JSON-modus, dan staat het antwoord in `text`.                                                                  |
+| Zet in agenda           | Google Calendar, Create                          | `start`, `eind`, `naam` en `omschrijving` uit `Maak werkblokken`.                                                                                        |
+| Bewaar in Sheet         | Google Sheets, Append or Update Row              | Match op `uid`, **Execute Once** aan, Cell Format "Let n8n format" (anders kan Google de datum omzetten).                                                |
+| Stuur Telegram          | Telegram, Send Message                           | Parse Mode **HTML** (de standaard Markdown struikelt over `_` en `[` in titels), n8n-attribution uit.                                                    |
 
 Zet **Retry On Fail** (3 pogingen, 5000 ms) op elke node die een externe dienst gebruikt.
 
@@ -147,11 +147,11 @@ Alle Code-nodes draaien in "Run Once for All Items". `DateTime` (Luxon) zit al i
 - Zet `\,` en `\;` in titels om naar gewone tekens.
 - Geen enkele deadline of een ongeldige datum: `throw new Error(...)` met een duidelijke Nederlandse tekst.
 
-| In de feed | Wordt `deadline` |
-|---|---|
-| `DTSTART;VALUE=DATE:20261224` | `2026-12-24T23:59:00.000+01:00` |
-| `DTSTART:20261228T110000Z` | `2026-12-28T12:00:00.000+01:00` |
-| `DTSTART:20270615T160000Z` | `2027-06-15T18:00:00.000+02:00` (zomeruur) |
+| In de feed                    | Wordt `deadline`                           |
+| ----------------------------- | ------------------------------------------ |
+| `DTSTART;VALUE=DATE:20261224` | `2026-12-24T23:59:00.000+01:00`            |
+| `DTSTART:20261228T110000Z`    | `2026-12-28T12:00:00.000+01:00`            |
+| `DTSTART:20270615T160000Z`    | `2027-06-15T18:00:00.000+02:00` (zomeruur) |
 
 **Vergelijk met Sheet** geeft elke deadline uit `$('Verwijder dubbels').all()` een `actie`. De input zijn de rijen uit de Sheet; sla rijen zonder `uid` over.
 
@@ -173,13 +173,13 @@ Alle Code-nodes draaien in "Run Once for All Items". `DateTime` (Luxon) zit al i
 
 ## 9. Foutafhandeling
 
-| Wat gaat mis | Wat doet de workflow |
-|---|---|
-| Canvas, Google of Telegram antwoordt niet | 3 pogingen, dan stopt hij en meldt de error workflow het. |
-| Feed leeg, onleesbaar of ongeldige datum | `Lees ICS` gooit een fout, de workflow stopt en de error workflow meldt het. |
-| Deadline staat al in de Sheet, zelfde datum | `bekend`: overslaan, geen tweede afspraak. |
-| Deadline staat al in de Sheet, andere datum | `gewijzigd`: zie deel 3. |
-| Model antwoordt niet of fout | Eén standaardblok van 2 uur. |
+| Wat gaat mis                                | Wat doet de workflow                                                         |
+| ------------------------------------------- | ---------------------------------------------------------------------------- |
+| Canvas, Google of Telegram antwoordt niet   | 3 pogingen, dan stopt hij en meldt de error workflow het.                    |
+| Feed leeg, onleesbaar of ongeldige datum    | `Lees ICS` gooit een fout, de workflow stopt en de error workflow meldt het. |
+| Deadline staat al in de Sheet, zelfde datum | `bekend`: overslaan, geen tweede afspraak.                                   |
+| Deadline staat al in de Sheet, andere datum | `gewijzigd`: zie deel 3.                                                     |
+| Model antwoordt niet of fout                | Eén standaardblok van 2 uur.                                                 |
 
 Error workflow `StudyPlanner - fouten`: Error Trigger > Telegram, met de naam van de node en de foutmelding. Vervang URL's in die melding door `[url]` en gebruik dezelfde HTML-vervanging als hierboven. Kies deze workflow bij "Error workflow" in de settings van StudyPlanner en publiceer ze allebei. Een error workflow start alleen bij automatische runs, niet bij handmatige.
 
@@ -192,7 +192,7 @@ Sluit elke stap zo af: vertel wat er gebouwd is en hoe de student het test, leg 
 - [x] **2. Vergelijken.** `Lees Sheet`, `Vergelijk met Sheet`, `Inplannen?`. Klaar als bij een lege Sheet alleen deadlines binnen 14 dagen overblijven.
 - [x] **3. Plannen.** `Per deadline`, `Maak werkblokken` (nog zonder model), `Zet in agenda`, `Bewaar in Sheet`. Klaar als een tweede run niets nieuws toevoegt.
 - [x] **4. Gewijzigde deadline.** `Splits oude werkblokken`, `Verwijder oud werkblok`. Klaar als test 3 slaagt; het Telegram-deel volgt in stap 6.
-- [ ] **5. Dringend en model.** `Dringend?`, `Splits in deeltaken` en de controle. Klaar als test 4 en 5 slagen; het Telegram-deel volgt in stap 6.
+- [x] **5. Dringend en model.** `Dringend?`, `Splits in deeltaken` en de controle. Klaar als test 4 en 5 slagen; het Telegram-deel volgt in stap 6.
 - [ ] **6. Dagelijks bericht.** `Maak bericht`, `Stuur Telegram`. Klaar als test 6 slaagt en het bericht ook 🔴 en gewijzigde deadlines toont (test 3 en 4).
 - [ ] **7. Fouten.** Retry On Fail en de error workflow. Klaar als test 7 slaagt.
 - [ ] **8. Afronden.** Alle tests uit deel 11, publiceren, exporteren en de controle uit deel 12.
@@ -216,10 +216,10 @@ Een geheim dat ooit gecommit is, blijft in de git-geschiedenis staan. Controleer
 
 1. Unpin alle data in n8n: gepinde data gaat mee in de export.
 2. Exporteer de workflows naar `workflows/` (workflowmenu > Export JSON).
-3. Voer dit uit in de projectmap. Geen resultaat betekent dat er geen feed-URL, bot-token of gepinde data gevonden is:
+3. Voer dit uit in de projectmap. Geen resultaat betekent dat er geen feed-URL, bot-token, Groq-key of gepinde data gevonden is:
 
 ```powershell
-Select-String -Path workflows\*.json, code\*.js -Pattern 'feeds/calendars', 'user_\w{20,}', '\d{8,}:[\w-]{30,}', '"pinData":\s*\{\s*("|$)'
+Select-String -Path workflows\*.json, code\*.js -Pattern 'feeds/calendars', 'user_\w{20,}', '\d{8,}:[\w-]{30,}', 'gsk_\w{20,}', '"pinData":\s*\{\s*("|$)'
 ```
 
 4. Voor het indienen: kijk ook screenshots na, want de feed-URL is zichtbaar in de output van `Haal feed-URL`. En de student kan elke regel van elke Code-node uitleggen.
@@ -229,4 +229,5 @@ Select-String -Path workflows\*.json, code\*.js -Pattern 'feeds/calendars', 'use
 - Geeft een docent een groep of sectie een aparte datum, dan maakt Canvas een nieuwe UID. De workflow plant die als nieuwe deadline en de oude blokken blijven staan. Ook van een deadline die uit Canvas verdwijnt, blijven de blokken staan.
 - Bij een gewijzigde deadline worden alle blokken vervangen, ook blokken die al voorbij zijn.
 - Lukt het verwijderen van een oud werkblok niet, ook niet na de 3 pogingen, dan komt het nieuwe blok er toch bij. Het oude blok moet je dan zelf uit de agenda halen.
+- Werkt het model niet meer (limiet bereikt, key ingetrokken of model gestopt), dan komt er geen melding. Je ziet het aan de werkblokken: die heten dan ook bij niet-dringende deadlines "Werken aan".
 - Stopt de workflow precies tussen agenda en Sheet, dan kan één deadline dubbele blokken krijgen. De foutmelding in Telegram waarschuwt daarvoor.

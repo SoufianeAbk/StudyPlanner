@@ -14,24 +14,24 @@ for (const item of $input.all()) {
 const resultaat = [];
 
 // De deadlines zelf komen uit de feed, dus uit de node Verwijder dubbels.
-for (const item of $('Verwijder dubbels').all()) {
+for (const item of $("Verwijder dubbels").all()) {
   const taak = item.json;
   const rij = rijen[taak.uid];
 
-  let actie = 'bekend';
-  let oudeDeadline = '';
+  let actie = "bekend";
+  let oudeDeadline = "";
   let oudeEvents = [];
 
   if (!rij) {
     // Deze uid staat nog niet in de Sheet.
-    actie = 'nieuw';
+    actie = "nieuw";
   } else if (rij.deadline !== taak.deadline) {
     // Zelfde uid, andere datum: de docent heeft de deadline gewijzigd.
-    actie = 'gewijzigd';
+    actie = "gewijzigd";
     oudeDeadline = rij.deadline;
     // In de Sheet staan de id's van de oude werkblokken in één cel, met komma's ertussen.
     // We maken er een lijst van, zodat elk oud werkblok apart verwijderd kan worden.
-    if (rij.event_ids) oudeEvents = rij.event_ids.split(',');
+    if (rij.event_ids) oudeEvents = rij.event_ids.split(",");
   }
 
   resultaat.push({
