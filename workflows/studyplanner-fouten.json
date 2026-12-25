@@ -1,0 +1,68 @@
+{
+  "name": "StudyPlanner - fouten",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "626af2ac-2dfd-4ad4-921b-f70c7517aaae",
+      "name": "Bij een fout",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "8220794364",
+        "text": "=⚠️ <b>StudyPlanner is gestopt</b>\n\n<b>Node:</b> {{ $json.execution.lastNodeExecuted }}\n<b>Fout:</b> {{ $json.execution.error.message.replace(/\\S*\\/\\S*/g, '[url]').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;') }}\n\nKijk in n8n bij Executions voor meer uitleg.",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "fa43914b-8382-436e-b2e3-2eab6a0c5f37",
+      "name": "Stuur foutmelding",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        224,
+        0
+      ],
+      "webhookId": "de70b0a7-e791-4d19-9c92-8637414cb86b",
+      "credentials": {
+        "telegramApi": {
+          "id": "fDh5S1c82ie7uJbz",
+          "name": "StudyPlanner Telegram"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Bij een fout": {
+      "main": [
+        [
+          {
+            "node": "Stuur foutmelding",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "availableInMCP": true,
+    "binaryMode": "separate",
+    "executionOrder": "v1"
+  },
+  "versionId": "0ee22372-9da1-486b-97bb-54f1cb47a061",
+  "meta": null,
+  "id": "Xh5p6qT7rKWMgvHJ",
+  "tags": []
+}

@@ -147,7 +147,7 @@ Alle Code-nodes draaien in "Run Once for All Items". `DateTime` (Luxon) zit al i
 - Splits op `BEGIN:VEVENT`. Lees alleen `UID`, `SUMMARY` en `DTSTART`, nooit `DESCRIPTION`.
 - Eindigt de datum op `Z`, dan is het een datum met uur in UTC. Anders telt alleen de datum (eerste 8 cijfers) en is het uur 23:59 in Brussel: zo schrijft Canvas een deadline van 23:59.
 - Zet `\,` en `\;` in titels om naar gewone tekens.
-- Geen enkele deadline of een ongeldige datum: `throw new Error(...)` met een duidelijke Nederlandse tekst.
+- Geen enkele deadline (ook bij een leeg antwoord zonder veld `data`) of een ongeldige datum: `throw new Error(...)` met een duidelijke Nederlandse tekst.
 
 | In de feed                    | Wordt `deadline`                           |
 | ----------------------------- | ------------------------------------------ |
@@ -181,9 +181,9 @@ Alle Code-nodes draaien in "Run Once for All Items". `DateTime` (Luxon) zit al i
 | Feed leeg, onleesbaar of ongeldige datum    | `Lees ICS` gooit een fout, de workflow stopt en de error workflow meldt het. |
 | Deadline staat al in de Sheet, zelfde datum | `bekend`: overslaan, geen tweede afspraak.                                   |
 | Deadline staat al in de Sheet, andere datum | `gewijzigd`: zie deel 3.                                                     |
-| Model antwoordt niet of fout                | Eén standaardblok van 2 uur.                                                 |
+| Model antwoordt niet of fout                | 3 pogingen, dan één standaardblok van 2 uur.                                 |
 
-Error workflow `StudyPlanner - fouten`: Error Trigger > Telegram, met de naam van de node en de foutmelding. Vervang URL's in die melding door `[url]` en gebruik dezelfde HTML-vervanging als hierboven. Kies deze workflow bij "Error workflow" in de settings van StudyPlanner en publiceer ze allebei. Een error workflow start alleen bij automatische runs, niet bij handmatige.
+Error workflow `StudyPlanner - fouten`: `Bij een fout` (Error Trigger) > `Stuur foutmelding` (Telegram), met de naam van de node en de foutmelding. Elk woord met een `/` erin wordt `[url]`: zo lekt de feed-URL ook niet als `https://` ervoor ontbreekt. Gebruik daarna dezelfde HTML-vervanging als hierboven. Kies deze workflow bij "Error workflow" in de settings van StudyPlanner en publiceer ze allebei, want een error workflow die niet gepubliceerd is, slaat n8n over. Een error workflow start alleen bij automatische runs, niet bij handmatige.
 
 ## 10. Bouwstappen
 
@@ -196,7 +196,7 @@ Sluit elke stap zo af: vertel wat er gebouwd is en hoe de student het test, leg 
 - [x] **4. Gewijzigde deadline.** `Splits oude werkblokken`, `Verwijder oud werkblok`. Klaar als test 3 slaagt; het Telegram-deel volgt in stap 6.
 - [x] **5. Dringend en model.** `Dringend?`, `Splits in deeltaken` en de controle. Klaar als test 4 en 5 slagen; het Telegram-deel volgt in stap 6.
 - [x] **6. Dagelijks bericht.** `Maak bericht`, `Stuur Telegram`. Klaar als test 6 slaagt en het bericht ook 🔴 en gewijzigde deadlines toont (test 3 en 4).
-- [ ] **7. Fouten.** Retry On Fail en de error workflow. Klaar als test 7 slaagt.
+- [x] **7. Fouten.** Retry On Fail en de error workflow. Klaar als test 7 slaagt.
 - [ ] **8. Afronden.** Alle tests uit deel 11, publiceren, exporteren en de controle uit deel 12.
 - [ ] **9. Extra, alleen als stap 8 klaar is en de student het vraagt.** Werkblokken zonder overlap met andere afspraken. Stel eerst een eenvoudige aanpak voor.
 
@@ -210,7 +210,7 @@ Gepinde testdata werkt alleen in handmatige runs. Ruim testrijen en testblokken 
 4. Deadline binnen 48 uur (pin `test/voorbeeld.ics` met datums van nu): model overgeslagen, één blok van 2 uur, 🔴 in het bericht.
 5. Pin onzin als antwoord van het model: één standaardblok van 2 uur.
 6. Geen deadlines deze week: het bericht komt toch.
-7. Tijdelijk een foute URL in `studyplanner_instellingen` en een automatische run: Telegram meldt de fout, zonder URL.
+7. Tijdelijk een foute URL in `studyplanner_instellingen` en een automatische run (zet de starttijd even op enkele minuten later en publiceer): Telegram meldt de fout, zonder URL.
 
 ## 12. Controle voor elke commit en voor het indienen
 
@@ -230,7 +230,8 @@ Select-String -Path workflows\*.json, code\*.js -Pattern 'feeds/calendars', 'use
 
 - Geeft een docent een groep of sectie een aparte datum, dan maakt Canvas een nieuwe UID. De workflow plant die als nieuwe deadline en de oude blokken blijven staan. Ook van een deadline die uit Canvas verdwijnt, blijven de blokken staan.
 - Bij een gewijzigde deadline worden alle blokken vervangen, ook blokken die al voorbij zijn.
-- Lukt het verwijderen van een oud werkblok niet, ook niet na de 3 pogingen, dan komt het nieuwe blok er toch bij. Het oude blok moet je dan zelf uit de agenda halen.
+- n8n probeert altijd een hele node opnieuw. Mislukt pas het tweede of derde werkblok van een deadline, dan maakt `Zet in agenda` het eerste blok nog eens. Dat blok staat dan dubbel in de agenda.
+- Lukt het verwijderen van een oud werkblok niet, dan komt het nieuwe blok er toch bij. Het oude blok moet je dan zelf uit de agenda halen. n8n probeert dit alleen opnieuw als het eerste oude blok van de deadline mislukt.
 - Werkt het model niet meer (limiet bereikt, key ingetrokken of model gestopt), dan komt er geen melding. Je ziet het aan de werkblokken: die heten dan ook bij niet-dringende deadlines "Werken aan".
 - Is Telegram zelf onbereikbaar, dan komt het bericht van die dag niet aan, en de foutmelding ook niet. De planning is dan wel gebeurd. Wat nieuw of gewijzigd was, zie je dan alleen in de kolom `status` van de Sheet.
 - Stopt de workflow precies tussen agenda en Sheet, dan kan één deadline dubbele blokken krijgen. De foutmelding in Telegram waarschuwt daarvoor.

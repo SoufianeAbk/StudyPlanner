@@ -3,9 +3,13 @@
 const ZONE = "Europe/Brussels";
 const nu = DateTime.now();
 
+// Is het antwoord van Canvas helemaal leeg, dan bestaat het veld data niet.
+// Met || "" werken we dan verder met een lege tekst, en stopt de code onderaan met een duidelijke fout.
+const feed = $input.first().json.data || "";
+
 // Canvas knipt lange regels in stukken. Het vervolg begint met een spatie of tab.
 // We plakken die stukken aan elkaar, anders verliest een lange titel zijn einde.
-const tekst = $input.first().json.data.replace(/\r?\n[ \t]/g, "");
+const tekst = feed.replace(/\r?\n[ \t]/g, "");
 
 // Elk agenda-item begint met BEGIN:VEVENT. Het stuk daarvoor is de kop van de feed.
 // Die kop slaan we over met slice(1).
