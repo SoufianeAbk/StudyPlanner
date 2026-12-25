@@ -84,7 +84,7 @@ Omgeving:
 - [x] n8n Data Table `studyplanner_instellingen` met kolom `feed_url` en één rij: de geheime Canvas-URL. Zo staat de URL niet in de export.
 - [x] Credentials in n8n: Google Sheets en Google Calendar (bot-account), Telegram (token van BotFather) en de gratis modelkey. Voor Google is een eigen OAuth-client in Google Cloud nodig, met de Sheets, Drive en Calendar API aan (zonder Drive kan je de Sheet niet kiezen). Ze heten `StudyPlanner Google Sheets`, `StudyPlanner Google Calendar`, `StudyPlanner Groq` en `StudyPlanner Telegram`. Controleer na elke import dat de nodes die vier gebruiken, want n8n vult soms vanzelf een koppeling van een ander project in.
 - [x] Telegram: klik in de chat met de bot eerst op Start, anders mag hij niets sturen. De chat-ID (een getal, op te vragen bij `@get_id_bot`) staat in de node `Stuur Telegram`. Die is geen geheim, het token wel.
-- [ ] Pc uit om 07:00: zet bij n8n de omgevingsvariabele `N8N_SCHEDULER_ENABLED=true` (nodig voor stap 8, geldt voor heel deze n8n). Dan haalt n8n één gemiste run in zodra Docker start. Zonder die variabele vervalt de run.
+- [x] Pc uit om 07:00: de omgevingsvariabele `N8N_SCHEDULER_ENABLED=true` staat aan, in `compose.override.yml` naast de `compose.yml` van n8n (geldt voor heel deze n8n). Zo haalt n8n één gemiste run in zodra het weer start. Zonder die variabele vervalt de run. Docker en n8n starten niet vanzelf met de pc: dat doet de student.
 - [ ] Staat de Google-app op "Testing", dan vervalt de toegang na 7 dagen. Verbind de credential dan opnieuw, zeker voor de demo.
 
 ## 7. De workflow
@@ -133,6 +133,7 @@ Prompt voor `Splits in deeltaken`. Het model krijgt alleen de titel, geen andere
 
 ```
 Splits deze schooltaak in 2 of 3 korte deeltaken van ongeveer 1 uur.
+Schrijf de deeltaken in het Nederlands.
 Antwoord alleen met JSON, zonder uitleg: {"taken": ["...", "..."]}
 Taak: {{ $json.titel }}
 ```
@@ -197,7 +198,7 @@ Sluit elke stap zo af: vertel wat er gebouwd is en hoe de student het test, leg 
 - [x] **5. Dringend en model.** `Dringend?`, `Splits in deeltaken` en de controle. Klaar als test 4 en 5 slagen; het Telegram-deel volgt in stap 6.
 - [x] **6. Dagelijks bericht.** `Maak bericht`, `Stuur Telegram`. Klaar als test 6 slaagt en het bericht ook 🔴 en gewijzigde deadlines toont (test 3 en 4).
 - [x] **7. Fouten.** Retry On Fail en de error workflow. Klaar als test 7 slaagt.
-- [ ] **8. Afronden.** Alle tests uit deel 11, publiceren, exporteren en de controle uit deel 12.
+- [x] **8. Afronden.** Alle tests uit deel 11, publiceren, exporteren en de controle uit deel 12.
 - [ ] **9. Extra, alleen als stap 8 klaar is en de student het vraagt.** Werkblokken zonder overlap met andere afspraken. Stel eerst een eenvoudige aanpak voor.
 
 ## 11. Eindtest
@@ -210,7 +211,7 @@ Gepinde testdata werkt alleen in handmatige runs. Ruim testrijen en testblokken 
 4. Deadline binnen 48 uur (pin `test/voorbeeld.ics` met datums van nu): model overgeslagen, één blok van 2 uur, 🔴 in het bericht.
 5. Pin onzin als antwoord van het model: één standaardblok van 2 uur.
 6. Geen deadlines deze week: het bericht komt toch.
-7. Tijdelijk een foute URL in `studyplanner_instellingen` en een automatische run (zet de starttijd even op enkele minuten later en publiceer): Telegram meldt de fout, zonder URL.
+7. Tijdelijk een foute URL en een automatische run (zet de starttijd even op enkele minuten later en publiceer): Telegram meldt de fout, zonder URL. In stap 7 getest met een foute URL in de node `Haal Canvas-feed op`. Met een foute URL in `studyplanner_instellingen` is het niet getest: dat sloeg de student in stap 8 over.
 
 ## 12. Controle voor elke commit en voor het indienen
 

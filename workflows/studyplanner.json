@@ -431,7 +431,7 @@
     {
       "parameters": {
         "promptType": "define",
-        "text": "=Splits deze schooltaak in 2 of 3 korte deeltaken van ongeveer 1 uur.\nAntwoord alleen met JSON, zonder uitleg: {\"taken\": [\"...\", \"...\"]}\nTaak: {{ $json.titel }}",
+        "text": "=Splits deze schooltaak in 2 of 3 korte deeltaken van ongeveer 1 uur.\nSchrijf de deeltaken in het Nederlands.\nAntwoord alleen met JSON, zonder uitleg: {\"taken\": [\"...\", \"...\"]}\nTaak: {{ $json.titel }}",
         "batching": {}
       },
       "id": "3580665b-0b1c-45e9-84e4-5ec7c7a92158",
@@ -717,7 +717,7 @@
       ]
     }
   },
-  "active": false,
+  "active": true,
   "settings": {
     "availableInMCP": true,
     "binaryMode": "separate",
@@ -727,7 +727,7 @@
     "timeSavedMode": "fixed",
     "timezone": "Europe/Brussels"
   },
-  "versionId": "5bda4fff-2863-425e-95db-f56483b45658",
+  "versionId": "29b25fbb-3688-4abc-9f71-6dcc31a51f9a",
   "meta": {
     "templateCredsSetupCompleted": true
   },
