@@ -51,6 +51,8 @@ test/voorbeeld.ics                  verzonnen deadlines om mee te testen, geen e
 
 Maak geen `CLAUDE.md` aan: zolang dat bestand bestaat, leest Claude Code `AGENTS.md` niet.
 
+VS Code maakt bestanden op bij het opslaan (Prettier). Gebruik die opmaak ook in de Code-nodes, dan blijven code en n8n gelijk.
+
 ## 5. n8n en de MCP-tool
 
 Omgeving:
@@ -80,8 +82,8 @@ Omgeving:
 - [ ] Google-bot-account: een aparte agenda `StudyPlanner`, gedeeld met het eigen account. De workflow raakt geen andere agenda aan.
 - [x] Google Sheet `StudyPlanner`, tabblad `deadlines`, met in rij 1: `uid`, `titel`, `deadline`, `status`, `event_ids`.
 - [x] n8n Data Table `studyplanner_instellingen` met kolom `feed_url` en één rij: de geheime Canvas-URL. Zo staat de URL niet in de export.
-- [ ] Credentials in n8n: Google Sheets en Google Calendar (bot-account), Telegram (token van BotFather) en de gratis modelkey. Voor Google is een eigen OAuth-client in Google Cloud nodig, met de Sheets, Drive en Calendar API aan (zonder Drive kan je de Sheet niet kiezen). Google en het model zijn klaar: `StudyPlanner Google Sheets`, `StudyPlanner Google Calendar` en `StudyPlanner Groq`. Controleer na elke import dat de nodes die drie gebruiken, want n8n vult soms vanzelf een koppeling van een ander project in.
-- [ ] Telegram: stuur de bot eerst zelf een bericht, anders mag hij niets terugsturen. Zoek dan de chat-ID op.
+- [x] Credentials in n8n: Google Sheets en Google Calendar (bot-account), Telegram (token van BotFather) en de gratis modelkey. Voor Google is een eigen OAuth-client in Google Cloud nodig, met de Sheets, Drive en Calendar API aan (zonder Drive kan je de Sheet niet kiezen). Ze heten `StudyPlanner Google Sheets`, `StudyPlanner Google Calendar`, `StudyPlanner Groq` en `StudyPlanner Telegram`. Controleer na elke import dat de nodes die vier gebruiken, want n8n vult soms vanzelf een koppeling van een ander project in.
+- [x] Telegram: klik in de chat met de bot eerst op Start, anders mag hij niets sturen. De chat-ID (een getal, op te vragen bij `@get_id_bot`) staat in de node `Stuur Telegram`. Die is geen geheim, het token wel.
 - [ ] Pc uit om 07:00: zet bij n8n de omgevingsvariabele `N8N_SCHEDULER_ENABLED=true` (nodig voor stap 8, geldt voor heel deze n8n). Dan haalt n8n één gemiste run in zodra Docker start. Zonder die variabele vervalt de run.
 - [ ] Staat de Google-app op "Testing", dan vervalt de toegang na 7 dagen. Verbind de credential dan opnieuw, zeker voor de demo.
 
@@ -116,7 +118,7 @@ n8n werkt takken af van boven naar onder op het canvas, elke tak eerst volledig.
 | Splits in deeltaken     | Basic LLM Chain + `Groq-model` (Groq Chat Model) | On Error: Continue. Geen output parser of JSON-modus, dan staat het antwoord in `text`.                                                                  |
 | Zet in agenda           | Google Calendar, Create                          | `start`, `eind`, `naam` en `omschrijving` uit `Maak werkblokken`.                                                                                        |
 | Bewaar in Sheet         | Google Sheets, Append or Update Row              | Match op `uid`, **Execute Once** aan, Cell Format "Let n8n format" (anders kan Google de datum omzetten).                                                |
-| Stuur Telegram          | Telegram, Send Message                           | Parse Mode **HTML** (de standaard Markdown struikelt over `_` en `[` in titels), n8n-attribution uit.                                                    |
+| Stuur Telegram          | Telegram, Send Message                           | Chat ID: de eigen chat van de student. Parse Mode **HTML** (de standaard Markdown struikelt over `_` en `[` in titels), n8n-attribution uit.             |
 
 Zet **Retry On Fail** (3 pogingen, 5000 ms) op elke node die een externe dienst gebruikt.
 
@@ -193,7 +195,7 @@ Sluit elke stap zo af: vertel wat er gebouwd is en hoe de student het test, leg 
 - [x] **3. Plannen.** `Per deadline`, `Maak werkblokken` (nog zonder model), `Zet in agenda`, `Bewaar in Sheet`. Klaar als een tweede run niets nieuws toevoegt.
 - [x] **4. Gewijzigde deadline.** `Splits oude werkblokken`, `Verwijder oud werkblok`. Klaar als test 3 slaagt; het Telegram-deel volgt in stap 6.
 - [x] **5. Dringend en model.** `Dringend?`, `Splits in deeltaken` en de controle. Klaar als test 4 en 5 slagen; het Telegram-deel volgt in stap 6.
-- [ ] **6. Dagelijks bericht.** `Maak bericht`, `Stuur Telegram`. Klaar als test 6 slaagt en het bericht ook 🔴 en gewijzigde deadlines toont (test 3 en 4).
+- [x] **6. Dagelijks bericht.** `Maak bericht`, `Stuur Telegram`. Klaar als test 6 slaagt en het bericht ook 🔴 en gewijzigde deadlines toont (test 3 en 4).
 - [ ] **7. Fouten.** Retry On Fail en de error workflow. Klaar als test 7 slaagt.
 - [ ] **8. Afronden.** Alle tests uit deel 11, publiceren, exporteren en de controle uit deel 12.
 - [ ] **9. Extra, alleen als stap 8 klaar is en de student het vraagt.** Werkblokken zonder overlap met andere afspraken. Stel eerst een eenvoudige aanpak voor.
@@ -230,4 +232,5 @@ Select-String -Path workflows\*.json, code\*.js -Pattern 'feeds/calendars', 'use
 - Bij een gewijzigde deadline worden alle blokken vervangen, ook blokken die al voorbij zijn.
 - Lukt het verwijderen van een oud werkblok niet, ook niet na de 3 pogingen, dan komt het nieuwe blok er toch bij. Het oude blok moet je dan zelf uit de agenda halen.
 - Werkt het model niet meer (limiet bereikt, key ingetrokken of model gestopt), dan komt er geen melding. Je ziet het aan de werkblokken: die heten dan ook bij niet-dringende deadlines "Werken aan".
+- Is Telegram zelf onbereikbaar, dan komt het bericht van die dag niet aan, en de foutmelding ook niet. De planning is dan wel gebeurd. Wat nieuw of gewijzigd was, zie je dan alleen in de kolom `status` van de Sheet.
 - Stopt de workflow precies tussen agenda en Sheet, dan kan één deadline dubbele blokken krijgen. De foutmelding in Telegram waarschuwt daarvoor.
