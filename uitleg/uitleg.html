@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>StudyPlanner - uitleg</title>
+<style>
+  @page { size: A4; margin: 9mm 12mm; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-family: "Segoe UI", Calibri, Arial, sans-serif; font-size: 9pt; line-height: 1.3; color: #111; margin: 0; }
+  h1 { font-size: 13.5pt; margin: 1mm 0 0; }
+  h2 { font-size: 10.5pt; margin: 2.2mm 0 1.1mm; color: #1f3a93; border-bottom: .3mm solid #c9d2ee; }
+  p { margin: 0 0 1.2mm; }
+  ul { margin: 0; padding-left: 4.5mm; }
+  li { margin: 0 0 .5mm; }
+  mark { background: #fff1a0; padding: 0 .5mm; }
+  img { display: block; border: .2mm solid #d9d9d9; }
+  table { border-collapse: collapse; width: 100%; font-size: 8.2pt; line-height: 1.25; }
+  th, td { border: .2mm solid #999; padding: .7mm 1.2mm; vertical-align: top; text-align: left; }
+  th { background: #eef1fb; }
+  .naast { display: flex; gap: 4mm; align-items: flex-start; margin-bottom: 1.2mm; }
+  .nieuweblad { break-before: page; }
+  #c1 { width: 148mm; margin-bottom: 1mm; }
+  #c2 { width: 98mm; flex: none; }
+  #c3 { width: 154mm; margin-bottom: 1mm; }
+  #cf { width: 50mm; flex: none; }
+  .twee { columns: 2; column-gap: 5mm; }
+</style>
+</head>
+<body>
+
+<p>Video: <mark>https://youtu.be/…&nbsp; (plak hier de link van je niet-vermelde video)</mark></p>
+<h1>StudyPlanner: van Canvas-deadline naar werkblokken</h1>
+<p>Soufiane Abakkiou · Code Automation · eindwerk</p>
+
+<h2>1 · Het probleem, het resultaat en mijn keuze</h2>
+<p>Elke week zocht ik in Canvas met de hand welke deadlines eraan kwamen en zette ik zelf werkblokken in mijn agenda. Dat kostte ongeveer 15 minuten per week, en soms vergat ik het. Nu doet de workflow dat elke ochtend: nieuwe deadlines binnen 14 dagen komen in een Google Sheet en krijgen 1 tot 3 werkblokken in Google Agenda, en ik krijg één Telegram-bericht met wat vandaag en deze week telt. Verschuift een docent een datum, dan verschuiven de blokken mee.</p>
+<p><b>Waarom no-code:</b> het werk is vooral diensten koppelen (Canvas, Google, Telegram, een taalmodel) op een vast moment. n8n heeft daar nodes voor, met aanmelden, herhaalpogingen, een planner en een overzicht van elke uitvoering. In gewone code (bijvoorbeeld een Python-script) moest ik de OAuth-aanmelding, de planning, de herhaalpogingen, de foutmeldingen en de logs zelf regelen en het script ergens laten draaien. Code zou wel makkelijker te testen zijn en beter te volgen in git, want een n8n-export leest moeilijk.</p>
+
+<h2>2 · De workflow</h2>
+<img id="c1" src="canvas-1.png" alt="Canvas: trigger tot en met Lees Sheet">
+<p><b>Ophalen:</b> elke ochtend om 07:00 haalt de workflow de geheime feed-URL uit een Data Table, downloadt de Canvas-feed, maakt van elke opdracht één item (Lees ICS) en haalt dubbele UID's eruit.</p>
+
+<div class="naast">
+  <img id="c2" src="canvas-2.png" alt="Canvas: Lees Sheet, vergelijken en het dagelijkse bericht">
+  <div>
+    <p><b>Vergelijken:</b> Lees Sheet haalt op wat al gepland is, Vergelijk met Sheet noemt elke deadline nieuw, gewijzigd of bekend, en Inplannen? laat nieuwe deadlines binnen 14 dagen en gewijzigde door.</p>
+    <p><b>Bericht:</b> Maak bericht en Stuur Telegram sturen elke dag één overzicht, ook zonder nieuws. Deze tak staat onderaan en loopt dus na de planning.</p>
+    <p><b>Per deadline:</b> de lus werkt de deadlines één voor één af. Ook hier loopt de bovenste tak eerst: oude blokken verdwijnen vóór er nieuwe komen.</p>
+    <div class="naast">
+      <p>Error workflow:</p>
+      <img id="cf" src="canvas-fouten.png" alt="Canvas van de workflow StudyPlanner - fouten">
+    </div>
+  </div>
+</div>
+
+<img id="c3" src="canvas-3.png" alt="Canvas: de lus met oude blokken verwijderen, plannen en bewaren">
+<div class="twee">
+  <p><b>Oude blokken:</b> bij een gewijzigde datum wissen Splits oude werkblokken en Verwijder oud werkblok de vorige afspraken.</p>
+  <p><b>Plannen:</b> Dringend? stuurt deadlines onder 48 uur rechtstreeks naar Maak werkblokken; de andere deelt Splits in deeltaken (met Groq-model) eerst op. Maak werkblokken controleert dat antwoord en kiest dag en uur.</p>
+  <p><b>Bewaren:</b> Zet in agenda maakt de afspraken en Bewaar in Sheet schrijft de rij met datum, status en de id's van de blokken.</p>
+  <p><b>Fouten:</b> mislukt een automatische uitvoering, dan stuurt de error workflow de node en de foutmelding naar Telegram. Elk woord met een / wordt [url], zodat de feed-URL niet uitlekt.</p>
+</div>
+
+<h2 class="nieuweblad">3 · Wat je nodig hebt om hem te starten</h2>
+<ul>
+  <li><b>Accounts:</b> Canvas (mijn schoolaccount, voor de geheime kalenderfeed-URL) · een apart Google-bot-account met een eigen OAuth-client in Google Cloud (Sheets, Drive en Calendar API) · een Telegram-bot via BotFather (eerst op Start klikken) · Groq (gratis key) · n8n 2.42.7 in Docker.</li>
+  <li><b>Credentials in n8n:</b> StudyPlanner Google Sheets, StudyPlanner Google Calendar, StudyPlanner Groq, StudyPlanner Telegram.</li>
+  <li><b>Klaarzetten:</b> Sheet <i>StudyPlanner</i>, tabblad <i>deadlines</i> (uid, titel, deadline, status, event_ids) · agenda <i>StudyPlanner</i>, gedeeld met mijn eigen account · Data Table <i>studyplanner_instellingen</i> met kolom feed_url en één rij.</li>
+  <li><b>Instellingen:</b> chat-ID in beide Telegram-nodes · model openai/gpt-oss-20b · in de workflow settings tijdzone Europe/Brussels en error workflow <i>StudyPlanner - fouten</i> · beide workflows publiceren · N8N_SCHEDULER_ENABLED=true om een gemiste run in te halen · zolang de Google-app op "Testing" staat, de Google-credentials elke 7 dagen opnieuw verbinden.</li>
+</ul>
+
+<h2>4 · Wat er kan misgaan</h2>
+<table>
+  <tr><th style="width:18%">Wat kan er misgaan?</th><th style="width:18%">Hoe merkt je workflow het?</th><th style="width:22%">Wat doet je workflow dan?</th><th>Wat ik testte en wat er gebeurde</th></tr>
+  <tr><td>Canvas of Google antwoordt niet</td><td>De node geeft een fout.</td><td>Retry On Fail (3×), dan een Telegram-melding via een error workflow.</td><td>Canvas: met een foute URL (25/12) en een adres dat niet bestaat (26/12) kwam na de 3 pogingen een melding met de naam van de node, zonder URL. <b>Google: niet getest.</b></td></tr>
+  <tr><td>De feed is leeg of onleesbaar</td><td>0 items of geen geldige datum</td><td>Stopt en meldt dit via Telegram.</td><td>26/12, een antwoord zonder kalender (statuspagina van n8n): Lees ICS stopte en Telegram meldde "Geen deadlines gevonden: de Canvas-feed is leeg of onleesbaar". <b>Helemaal lege respons en ongeldige datum: niet getest.</b></td></tr>
+  <tr><td>Een deadline komt twee keer</td><td>De Canvas-UID staat al in de Sheet</td><td>Slaat die deadline over; geen tweede afspraak.</td><td>Meteen opnieuw draaien: niets dubbel in Sheet of agenda. Datum in de Sheet aangepast: oude blokken weg, nieuwe erin en de wijziging in Telegram.</td></tr>
+  <tr><td>Het model schrijft iets fouts</td><td>Code-node controleert het formaat</td><td>Maakt één standaardblok van 2 uur.</td><td>Onzin als antwoord van het model vastgepind: één blok van 2 uur. <b>Model dat niet antwoordt: niet getest.</b></td></tr>
+</table>
+<p style="margin-top:1mm">Twee gevallen geven geen melding: lukt het verwijderen van een oud werkblok niet, dan gaat de workflow verder en haal ik dat blok zelf weg. Werkt het model niet meer, dan heten alle nieuwe blokken "Werken aan".</p>
+
+<h2>5 · Wat er veranderde tegenover mijn voorstel</h2>
+<ul>
+  <li><b>Alleen Telegram, geen WhatsApp.</b> <mark>Controleer de reden: voor Telegram volstaat een bot via BotFather; WhatsApp vraagt een Meta-ontwikkelaarsapp en een apart nummer.</mark></li>
+  <li><b>Een gewijzigde datum wordt niet overgeslagen.</b> Zelfde UID met een andere datum: oude blokken weg, nieuwe erin (ook verder dan 14 dagen) en beide datums in het bericht. Anders bleven de blokken op de verkeerde dag staan. <mark>Kwam dit uit de feedback op je voorstel? Zet dat er dan bij.</mark></li>
+  <li><b>Extra kolom event_ids</b> in de Sheet: zonder die id's kan de workflow de oude blokken niet terugvinden.</li>
+  <li><b>Dringend uitgewerkt:</b> onder 48 uur geen model, meteen één blok van 2 uur en 🔴 in het bericht, want er is geen tijd om over meerdere dagen te spreiden.</li>
+  <li><b>Strengere modelcontrole:</b> 2 of 3 niet-lege teksten (voorstel: geldige JSON, hoogstens 3), anders krijg ik lege of nutteloze blokken.</li>
+  <li><b>De feed-URL staat in een Data Table</b> en niet in de node, zodat hij niet in de export zit.</li>
+  <li><b>Vier Code-nodes in plaats van één</b> (lezen, vergelijken, plannen, bericht).</li>
+  <li><b>De coding agent deed meer dan gepland:</b> ik schreef dat ik de nodes en de foutafhandeling zelf zou bouwen, maar Claude Code heeft die gebouwd.</li>
+  <li><b>Nog niet opgelost:</b> werkblokken kunnen overlappen met andere afspraken.</li>
+</ul>
+
+<h2>6 · Hulp, en wat ik leerde</h2>
+<p><b>Coding agent:</b> Claude Code (in VS Code en de Claude-app). Het bouwde de nodes en de foutafhandeling in n8n, schreef de code van de vier Code-nodes, deed het klikwerk in Google Cloud, de Sheet en n8n, hielp bij het testen en schreef het ontwerp van deze uitleg. <b>Uit de lessen:</b> Schedule Trigger, Remove Duplicates, Retry On Fail en een error workflow (les 9), een rij in Google Sheets (les 7). Geen template.</p>
+<p><b>Zelf gedaan:</b> het idee en het voorstel, de accounts, keys en geheimen, testen en goedkeuren, en alle commits. <mark>Vul aan wat je zelf bouwde of aanpaste.</mark></p>
+<p><b>Documentatie:</b> <mark>welke pagina's las je zelf, en waarvoor?</mark></p>
+<p><b>Moeilijkste deel:</b> <mark>bevestig of vervang:</mark> de datums uit de Canvas-feed. Een deadline van 23:59 staat er alleen als datum, andere met een uur in UTC, en alles moet in Europe/Brussels kloppen, ook in de zomertijd.</p>
+<p><b>Ging goed:</b> <mark>in je eigen woorden</mark></p>
+<p><b>Werkpunt:</b> <mark>in je eigen woorden</mark></p>
+<p><b>Neem ik mee naar stage of job:</b> <mark>in je eigen woorden</mark></p>
+
+</body>
+</html>
