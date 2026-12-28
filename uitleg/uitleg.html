@@ -44,8 +44,8 @@
   <img id="c2" src="canvas-2.png" alt="Canvas: Lees Sheet, vergelijken en het dagelijkse bericht">
   <div>
     <p><b>Vergelijken:</b> Lees Sheet haalt op wat al gepland is, Vergelijk met Sheet noemt elke deadline nieuw, gewijzigd of bekend, en Inplannen? laat nieuwe deadlines binnen 14 dagen en gewijzigde door.</p>
-    <p><b>Bericht:</b> Maak bericht en Stuur Telegram sturen elke dag één overzicht, ook zonder nieuws. Deze tak staat onderaan en loopt dus na de planning.</p>
-    <p><b>Per deadline:</b> de lus werkt de deadlines één voor één af. Ook hier loopt de bovenste tak eerst: oude blokken verdwijnen vóór er nieuwe komen.</p>
+    <p><b>Bericht:</b> Maak bericht en Stuur Telegram sturen elke dag na de planning één overzicht, ook zonder nieuws.</p>
+    <p><b>Per deadline:</b> de lus werkt de deadlines één voor één af en verwijdert telkens eerst de oude blokken, vóór er nieuwe komen.</p>
     <div class="naast">
       <p>Error workflow:</p>
       <img id="cf" src="canvas-fouten.png" alt="Canvas van de workflow StudyPlanner - fouten">
@@ -56,9 +56,9 @@
 <img id="c3" src="canvas-3.png" alt="Canvas: de lus met oude blokken verwijderen, plannen en bewaren">
 <div class="twee">
   <p><b>Oude blokken:</b> bij een gewijzigde datum wissen Splits oude werkblokken en Verwijder oud werkblok de vorige afspraken.</p>
-  <p><b>Plannen:</b> Dringend? stuurt deadlines onder 48 uur rechtstreeks naar Maak werkblokken; de andere deelt Splits in deeltaken (met Groq-model) eerst op. Maak werkblokken controleert dat antwoord en kiest dag en uur.</p>
+  <p><b>Plannen:</b> Dringend? stuurt deadlines onder 48 uur rechtstreeks naar Maak werkblokken en de andere eerst langs Splits in deeltaken (met Groq-model), waarna Maak werkblokken dat antwoord controleert en dag en uur kiest.</p>
   <p><b>Bewaren:</b> Zet in agenda maakt de afspraken en Bewaar in Sheet schrijft de rij met datum, status en de id's van de blokken.</p>
-  <p><b>Fouten:</b> mislukt een automatische uitvoering, dan stuurt de error workflow de node en de foutmelding naar Telegram. Elk woord met een / wordt [url], zodat de feed-URL niet uitlekt.</p>
+  <p><b>Fouten:</b> mislukt een automatische uitvoering, dan stuurt de error workflow de node en de foutmelding naar Telegram, met elk woord dat een / bevat vervangen door [url] zodat de feed-URL niet uitlekt.</p>
 </div>
 
 <h2 class="nieuweblad">3 · Wat je nodig hebt om hem te starten</h2>
@@ -81,25 +81,25 @@
 
 <h2>5 · Wat er veranderde tegenover mijn voorstel</h2>
 <ul>
-  <li><b>Alleen Telegram, geen WhatsApp.</b> <mark>Controleer de reden: voor Telegram volstaat een bot via BotFather; WhatsApp vraagt een Meta-ontwikkelaarsapp en een apart nummer.</mark></li>
-  <li><b>Een gewijzigde datum wordt niet overgeslagen.</b> Zelfde UID met een andere datum: oude blokken weg, nieuwe erin (ook verder dan 14 dagen) en beide datums in het bericht. Anders bleven de blokken op de verkeerde dag staan. <mark>Kwam dit uit de feedback op je voorstel? Zet dat er dan bij.</mark></li>
+  <li><b>Alleen Telegram, geen WhatsApp.</b> Een Telegram-bot maak je sneller aan, via BotFather.</li>
+  <li><b>Een gewijzigde datum wordt niet overgeslagen.</b> Zelfde UID met een andere datum: oude blokken weg, nieuwe erin (ook verder dan 14 dagen) en beide datums in het bericht. Anders bleven de blokken op de verkeerde dag staan. Dit kwam uit de feedback op mijn voorstel.</li>
   <li><b>Extra kolom event_ids</b> in de Sheet: zonder die id's kan de workflow de oude blokken niet terugvinden.</li>
   <li><b>Dringend uitgewerkt:</b> onder 48 uur geen model, meteen één blok van 2 uur en 🔴 in het bericht, want er is geen tijd om over meerdere dagen te spreiden.</li>
   <li><b>Strengere modelcontrole:</b> 2 of 3 niet-lege teksten (voorstel: geldige JSON, hoogstens 3), anders krijg ik lege of nutteloze blokken.</li>
   <li><b>De feed-URL staat in een Data Table</b> en niet in de node, zodat hij niet in de export zit.</li>
-  <li><b>Vier Code-nodes in plaats van één</b> (lezen, vergelijken, plannen, bericht).</li>
-  <li><b>De coding agent deed meer dan gepland:</b> ik schreef dat ik de nodes en de foutafhandeling zelf zou bouwen, maar Claude Code heeft die gebouwd.</li>
+  <li><b>Vier Code-nodes in plaats van één</b> (lezen, vergelijken, plannen, bericht): elke node doet zijn eigen taak (separation of concerns).</li>
+  <li><b>De coding agent deed meer dan gepland:</b> ik schreef dat ik de nodes en de foutafhandeling zelf zou bouwen, maar Claude Code heeft de meeste nodes en de foutafhandeling gebouwd.</li>
   <li><b>Nog niet opgelost:</b> werkblokken kunnen overlappen met andere afspraken.</li>
 </ul>
 
 <h2>6 · Hulp, en wat ik leerde</h2>
-<p><b>Coding agent:</b> Claude Code (in VS Code en de Claude-app). Het bouwde de nodes en de foutafhandeling in n8n, schreef de code van de vier Code-nodes, deed het klikwerk in Google Cloud, de Sheet en n8n, hielp bij het testen en schreef het ontwerp van deze uitleg. <b>Uit de lessen:</b> Schedule Trigger, Remove Duplicates, Retry On Fail en een error workflow (les 9), een rij in Google Sheets (les 7). Geen template.</p>
-<p><b>Zelf gedaan:</b> het idee en het voorstel, de accounts, keys en geheimen, testen en goedkeuren, en alle commits. <mark>Vul aan wat je zelf bouwde of aanpaste.</mark></p>
-<p><b>Documentatie:</b> <mark>welke pagina's las je zelf, en waarvoor?</mark></p>
-<p><b>Moeilijkste deel:</b> <mark>bevestig of vervang:</mark> de datums uit de Canvas-feed. Een deadline van 23:59 staat er alleen als datum, andere met een uur in UTC, en alles moet in Europe/Brussels kloppen, ook in de zomertijd.</p>
-<p><b>Ging goed:</b> <mark>in je eigen woorden</mark></p>
-<p><b>Werkpunt:</b> <mark>in je eigen woorden</mark></p>
-<p><b>Neem ik mee naar stage of job:</b> <mark>in je eigen woorden</mark></p>
+<p><b>Coding agent:</b> Claude Code (in VS Code en de Claude-app). Het bouwde de meeste nodes en de foutafhandeling in n8n, schreef de code van de vier Code-nodes, deed het klikwerk in Google Cloud, de Sheet en n8n, hielp bij het testen en schreef het ontwerp van deze uitleg. <b>Uit de lessen:</b> Schedule Trigger, Remove Duplicates, Retry On Fail en een error workflow (les 9), een rij in Google Sheets (les 7). Geen template.</p>
+<p><b>Zelf gedaan:</b> het idee en het voorstel, sommige nodes, de accounts, API-keys, credentials en geheimen, testen en goedkeuren, en alle commits.</p>
+<p><b>Documentatie:</b> zelf geen gelezen.</p>
+<p><b>Moeilijkste deel:</b> de datums uit de Canvas-feed juist krijgen in Brusselse tijd, ook in de zomer. Een deadline van 23:59 staat er alleen als datum, andere met een uur in UTC.</p>
+<p><b>Ging goed:</b> een chatbot en een API-key aanmaken, en sommige nodes.</p>
+<p><b>Werkpunt:</b> vooraf een meer gestructureerd plan hebben.</p>
+<p><b>Neem ik mee naar stage of job:</b> alles, want mijn stage gebruikt ook n8n.</p>
 
 </body>
 </html>
