@@ -88,12 +88,12 @@
   <li><b>Strengere modelcontrole:</b> 2 of 3 niet-lege teksten (voorstel: geldige JSON, hoogstens 3), anders krijg ik lege of nutteloze blokken.</li>
   <li><b>De feed-URL staat in een Data Table</b> en niet in de node, zodat hij niet in de export zit.</li>
   <li><b>Vier Code-nodes in plaats van één</b> (lezen, vergelijken, plannen, bericht): elke node doet zijn eigen taak (separation of concerns).</li>
-  <li><b>De coding agent deed meer dan gepland:</b> ik schreef dat ik de nodes en de foutafhandeling zelf zou bouwen, maar Claude Code heeft de meeste nodes en de foutafhandeling gebouwd.</li>
+  <li>Lezen en plannen heb ik zelf geschreven. Bij de andere nodes heeft AI mij geholpen.</li>
   <li><b>Nog niet opgelost:</b> werkblokken kunnen overlappen met andere afspraken.</li>
 </ul>
 
 <h2>6 · Hulp, en wat ik leerde</h2>
-<p><b>Coding agent:</b> Claude Code (in VS Code en de Claude-app). Het bouwde de meeste nodes en de foutafhandeling in n8n, schreef de code van de vier Code-nodes, deed het klikwerk in Google Cloud, de Sheet en n8n, hielp bij het testen en schreef het ontwerp van deze uitleg. <b>Uit de lessen:</b> Schedule Trigger, Remove Duplicates, Retry On Fail en een error workflow (les 9), een rij in Google Sheets (les 7). Geen template.</p>
+<p><b>Coding agent:</b> Claude Code (in VS Code en de Claude-app). Het heeft twee nodes gebouwd: ‘Vergelijken’ en ‘Bericht’. Het bouwde ook de foutafhandeling in n8n, schreef de code van de nodes ‘Vergelijken’ en ‘Bericht’, deed het klikwerk in Google Cloud, de Sheet en n8n, hielp bij het testen en schreef het ontwerp van deze uitleg. <b>Uit de lessen:</b> Schedule Trigger, Remove Duplicates, Retry On Fail en een error workflow (les 9), een rij in Google Sheets (les 7). Geen template.</p>
 <p><b>Zelf gedaan:</b> het idee en het voorstel, sommige nodes, de accounts, API-keys, credentials en geheimen, testen en goedkeuren, en alle commits.</p>
 <p><b>Documentatie:</b> zelf geen gelezen.</p>
 <p><b>Moeilijkste deel:</b> de datums uit de Canvas-feed juist krijgen in Brusselse tijd, ook in de zomer. Een deadline van 23:59 staat er alleen als datum, andere met een uur in UTC.</p>
